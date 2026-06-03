@@ -1,0 +1,64 @@
+from core.portas.interfaces import IPlanilhaRepositorio, IAcessarDadosFinanceiros
+import gspread
+
+
+class GoogleSheetsAdapter(IPlanilhaRepositorio):
+    def __init__(self, credenciais_json: str, nome_planilha: str):
+        # Autenticar e acessar a planilha
+        self.gc = gspread.service_account(filename=credenciais_json)
+        self.sh = self.gc.open(nome_planilha)
+        self.worksheet = self.sh.sheet1
+
+    def salvar_transacoes(self, transacoes: list) -> None:
+        
+        # Preparar os dados para inserção
+        dados_para_inserir = []
+        for transacao in transacoes:
+            dados_para_inserir.append([
+                transacao.id_transacao,
+                transacao.data,
+                transacao.descricao,
+                transacao.valor,
+                transacao.categoria,
+                transacao.natureza,
+                transacao.metodo
+            ])
+
+        # Inserir os dados na planilha
+        self.worksheet.insert_rows(dados_para_inserir, row=2)
+
+    def atualizar_categoria(self, id_transacao: str, nova_categoria: str) -> None:
+        # Encontrar a linha da transação e atualizar a categoria
+        dados = self.worksheet.get_all_records()
+        for i, linha in enumerate(dados, start=2):  # Começa a contar a partir da linha 2
+            if linha['id_transacao'] == id_transacao:
+                self.worksheet.update_cell(i, 5, nova_categoria)  # Atualiza a categoria na coluna 5
+                break
+
+
+    
+    def acessar_dados(self, mes: int) -> list:
+        
+        # Ler os dados da planilha
+        dados = self.worksheet.get_all_records()
+
+        # Filtrar as transações pelo mês
+        transacoes_filtradas = []
+        for linha in dados:
+            # Assumindo que a data venha como string "YYYY-MM-DD", você extrai o mês
+            mes_da_linha = int(linha['data'].split('-')[1])
+
+            if mes_da_linha == mes:
+                transacao = Transacao(
+                    id_transacao=linha['id_transacao'],
+                    data=linha['data'],
+                    descricao=linha['descricao'],
+                    valor=float(linha['valor']),
+                    natureza=linha['natureza'],
+                    categoria=linha['categoria'],
+                    metodo=linha['metodo']
+                )
+                transacoes_filtradas.append(transacao)
+
+        return transacoes_filtradas
+

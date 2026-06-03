@@ -1,0 +1,6 @@
+#Importação dos modulos
+from core.portas.interfaces import IExtratorBancario, IClassificadorCategorico, IPlanilhaRepositorio, IMensageiro, IFormatadorRelatorio, IAnalisadorDeIntencao
+from core.casos_de_uso.classificacao_manual_uc import ClassificacaoManualUC
+from core.casos_de_uso.direcionador_uc import DirecionadorUC
+from core.casos_de_uso.exibir_relatorio_uc import ExibirRelatorioUC
+from core.casos_de_uso.sincronizar_transacao_uc import SincronizarTransacaoUC
