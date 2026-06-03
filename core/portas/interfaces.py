@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from transacao import Transacao
+from typing import Callable
 
 
 class IExtratorBancario(ABC):
@@ -18,7 +19,7 @@ class IChamadaLLM(ABC):
         pass
 
     @abstractmethod
-    def gerar_insight(self, dados_contexto: str, pergunta_usuario: str) -> str:
+    def gerar_insight(self, pergunta_usuario: str, ferramentas: list[Callable]) -> str:
         """Envia os dados e a pergunta para a LLM e retorna o conselho em texto"""
         pass
 

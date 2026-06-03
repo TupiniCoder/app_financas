@@ -1,9 +1,9 @@
 from dominio.transacao import Transacao
 from dominio.resumofinanceiro import ResumoFinanceiro
-from adaptadores.direita.google_sheets import GoogleSheetsAdapter
+from portas.interfaces import IPlanilhaRepositorio
 
 class RelatoriosUC:
-def __init__(self, planilha: GoogleSheetsAdapter):
+    def __init__(self, planilha: IPlanilhaRepositorio):
         self.planilha = planilha
 
     def exibir_relatorio(self, mes: int, ano: int) -> dict:

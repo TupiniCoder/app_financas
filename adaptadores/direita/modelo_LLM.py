@@ -29,40 +29,18 @@ class CategorizacaoDespesa(IChamadaLLM):
 
     
 class ConsultoriaLLM(IChamadaLLM):
-       def __init__(self, api_key: str, id_model: str, repositorio: IPlanilhaRepositorio):
+       def __init__(self, api_key: str, id_model: str):
         self.api_key = api_key
         self.id_model = id_model
-        self.repositorio = repositorio
         self.model = OpenRouter
 
-    def gerar_insight(self, pergunta_usuario: str) -> str:
-        
-        # 1. CRIAMOS A TOOL (FERRAMENTA)
-        # O Agno lê a docstring (texto em vermelho) para ensinar a IA quando usar isso.
-        def tool_buscar_transacoes(mes: int) -> str:
-            """
-            Use esta ferramenta SEMPRE que precisar analisar, somar ou buscar gastos 
-            do usuário referentes a um mês específico. 
-            """
-            # Usamos o repositório oficial da nossa arquitetura!
-            transacoes = self.repositorio.acessar_dados(mes=mes)
-            
-            if not transacoes:
-                return f"Nenhuma transação encontrada para o mês {mes}."
-            
-            # Formata a resposta da ferramenta para a IA ler
-            texto_dados = f"Dados do mês {mes}:\n"
-            for t in transacoes:
-                texto_dados += f"- {t.data}: {t.descricao} | R$ {t.valor} | {t.categoria}\n"
-            return texto_dados
-
-        # 2. INSTANCIAMOS O AGENTE AGNO
+    def gerar_insight(self, pergunta_usuario: str, ferramentas: list[Callable]) -> str:
         agente = Agent(
             model=self.model(
                 id=self.id_model,
                 api_key=self.api_key
             ),
-            tools=[tool_buscar_transacoes], # Entregamos a ferramenta para a IA!
+            tools=ferramentas, # Entregamos a ferramenta para a IA!
             instructions=(
                 "Você é um consultor financeiro rigoroso. "
                 "Se o usuário fizer perguntas sobre os gastos dele, "

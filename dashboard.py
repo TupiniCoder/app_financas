@@ -1,20 +1,45 @@
 import streamlit as st
 import pandas as pd
-from adaptadores.saida.google_sheets_adapter import GoogleSheetsAdapter
-from core.casos_de_uso.exibir_relatorio_uc import RelatoriosUC
+from factory.factory_relatorio import montar_uc_relatorios
 
 st.set_page_config(page_title="Meu Financeiro", page_icon="💰", layout="wide")
+
+def checar_senha():
+    def verificar_senha():
+        if st.session_state["senha_digitada"] == st.secrets["senha_dashboard"]:
+            st.session_state["autenticado"] = True
+            del st.session_state["senha_digitada"] 
+        else:
+            st.session_state["autenticado"] = False
+
+    if st.session_state.get("autenticado", False):
+        return True
+
+    st.title("🔒 Acesso Restrito")
+    st.text_input(
+        "Digite a senha para acessar o painel:", 
+        type="password", 
+        on_change=verificar_senha, 
+        key="senha_digitada"
+    )
+    if "autenticado" in st.session_state and not st.session_state["autenticado"]:
+        st.error("Senha incorreta.")
+    return False
+
+if not checar_senha():
+    st.stop() # Trava a execução aqui se não tiver senha
+
+# ==========================================
+# 3. INTERFACE DE USUÁRIO (A Tela em si)
+# ==========================================
 st.title("📊 Dashboard Financeiro Pessoal")
 
-# 1. CONSTRUÍMOS O NÚCLEO (Apenas uma vez)
-@st.cache_resource
-def iniciar_sistema():
-    # O Streamlit entrega os secrets para o Adaptador
-    repositorio = GoogleSheetsAdapter(credenciais_dict=st.secrets["gcp_service_account"])
-    caso_de_uso = RelatoriosUC(planilha=repositorio)
-    return caso_de_uso
+if st.sidebar.button("Sair (Logout)"):
+    st.session_state["autenticado"] = False
+    st.rerun()
 
-caso_de_uso_resumo = iniciar_sistema()
+
+caso_de_uso_resumo = montar_relatorios()
 
 # 2. BARRA LATERAL (Filtros Simples)
 st.sidebar.header("Filtros")
