@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from transacao import Transacao
+from core.dominio.transacao import Transacao
 from typing import Callable
 
 
@@ -12,12 +12,13 @@ class IExtratorBancario(ABC):
     def gerar_token_de_conexao(self, client_user_id: str) -> str:
         pass
 
-class IChamadaLLM(ABC):
+class ICategorizadorDespesas(ABC):
     @abstractmethod
     def categorizar_despesa(self, descricao: str) -> str:
         """Deve retornar a categoria da despesa com base na descrição OU retornar "NÃO CLASSIFICADA" se não conseguir classificar"""
         pass
 
+class IGeradorInsights(ABC):
     @abstractmethod
     def gerar_insight(self, pergunta_usuario: str, ferramentas: list[Callable]) -> str:
         """Envia os dados e a pergunta para a LLM e retorna o conselho em texto"""

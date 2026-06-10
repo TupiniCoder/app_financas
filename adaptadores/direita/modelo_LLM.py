@@ -1,13 +1,13 @@
-from core.portas.interfaces import IChamadaLLM
+from core.portas.interfaces import ICategorizadorDespesas, IGeradorInsights
 from agno.models.openrouter import OpenRouter
 from agno.agent import Agent
 from pydantic import BaseModel , Field
-from typing import Literal
+from typing import Literal, Callable
 
 class OutputCategoria(BaseModel):
     categoria: Literal["NÃO CLASSIFICADA"] | str = Field(..., description="Categoria da despesa classificada com base na descrição fornecida, ou 'NÃO CLASSIFICADA' se não for possível classificar.")
 
-class CategorizacaoDespesa(IChamadaLLM):
+class CategorizacaoDespesa(ICategorizadorDespesas):
     def __init__(self, api_key: str, id_model: str):
         self.api_key = api_key
         self.model = OpenRouter
@@ -28,31 +28,32 @@ class CategorizacaoDespesa(IChamadaLLM):
         return resposta
 
     
-class ConsultoriaLLM(IChamadaLLM):
-       def __init__(self, api_key: str, id_model: str):
-        self.api_key = api_key
-        self.id_model = id_model
-        self.model = OpenRouter
+class ConsultoriaLLM(IGeradorInsights):
+       
+        def __init__(self, api_key: str, id_model: str):
+            self.api_key = api_key
+            self.id_model = id_model
+            self.model = OpenRouter
 
-    def gerar_insight(self, pergunta_usuario: str, ferramentas: list[Callable]) -> str:
-        agente = Agent(
-            model=self.model(
-                id=self.id_model,
-                api_key=self.api_key
-            ),
-            tools=ferramentas, # Entregamos a ferramenta para a IA!
-            instructions=(
-                "Você é um consultor financeiro rigoroso. "
-                "Se o usuário fizer perguntas sobre os gastos dele, "
-                "chame a ferramenta 'tool_buscar_transacoes' para obter os dados "
-                "antes de responder. Nunca invente valores."
-            ),
-            show_tool_calls=False # Para não sujar a resposta final com logs técnicos
-        )
+        def gerar_insight(self, pergunta_usuario: str, ferramentas: list[Callable]) -> str:
+            agente = Agent(
+                model=self.model(
+                    id=self.id_model,
+                    api_key=self.api_key
+                ),
+                tools=ferramentas, # Entregamos a ferramenta para a IA!
+                instructions=(
+                    "Você é um consultor financeiro rigoroso. "
+                    "Se o usuário fizer perguntas sobre os gastos dele, "
+                    "chame a ferramenta 'tool_buscar_transacoes' para obter os dados "
+                    "antes de responder. Nunca invente valores."
+                ),
+                show_tool_calls=False # Para não sujar a resposta final com logs técnicos
+            )
 
-        # 3. EXECUTAMOS O AGENTE
-        # A IA vai ler a pergunta, perceber que precisa de dados, pausar, chamar
-        # a função Python, ler o retorno, e aí sim gerar a resposta final!
-        resposta_final = agente.run(pergunta_usuario)
-        
-        return resposta_final.content
+            # 3. EXECUTAMOS O AGENTE
+            # A IA vai ler a pergunta, perceber que precisa de dados, pausar, chamar
+            # a função Python, ler o retorno, e aí sim gerar a resposta final!
+            resposta_final = agente.run(pergunta_usuario).content
+            
+            return resposta_final

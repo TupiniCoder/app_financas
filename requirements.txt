@@ -1,3 +1,9 @@
 uv
 openai
 agno
+streamlit
+flask
+pluggy_sdk
+gspread
+pydantic
+dotenv

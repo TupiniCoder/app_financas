@@ -1,5 +1,5 @@
-from transacao import Transacao
-from interfaces import IPlanilhaRepositorio
+from core.dominio.transacao import Transacao
+from core.portas.interfaces import IPlanilhaRepositorio
 
 
 class ClassificacaoManualUC:

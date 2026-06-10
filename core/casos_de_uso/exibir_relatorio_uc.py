@@ -1,6 +1,5 @@
-from dominio.transacao import Transacao
-from dominio.resumofinanceiro import ResumoFinanceiro
-from portas.interfaces import IPlanilhaRepositorio
+from core.dominio.resumofinanceiro import ResumoFinanceiro
+from core.portas.interfaces import IPlanilhaRepositorio
 
 class RelatoriosUC:
     def __init__(self, planilha: IPlanilhaRepositorio):

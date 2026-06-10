@@ -1,7 +1,12 @@
 #Importação dos modulos
-from core.portas.interfaces import IExtratorBancario, IClassificadorCategorico, IPlanilhaRepositorio, IMensageiro, IFormatadorRelatorio, IAnalisadorDeIntencao
+import json
+import os
+from flask import Flask
+from dotenv import load_dotenv
+
+from core.portas.interfaces import IExtratorBancario, IPlanilhaRepositorio, IMensageiro, IFormatadorRelatorio, IGeradorInsights, ICategorizadorDespesas
 from core.casos_de_uso.classificacao_manual_uc import ClassificacaoManualUC
-from core.casos_de_uso.consultoria_uc.py import ConsultoriaUC
+from core.casos_de_uso.consultoria_uc import ConsultoriaFinanceiraUC
 from core.casos_de_uso.exibir_relatorio_uc import RelatoriosUC
 from core.casos_de_uso.sincronizar_transacao_uc import SincronizarTransacaoUC
 from adaptadores.direita.google_sheets import GoogleSheetsAdapter
@@ -10,9 +15,7 @@ from adaptadores.direita.pluggy_adapter import MeuPluggyAdapter
 from adaptadores.direita.telegram_adapter import TelegramSenderAdapter
 from adaptadores.esquerda.pluggy_controller import WebhookController , registrar_rotas_pluggy
 from adaptadores.esquerda.telegram_controller import TelegramWebhookController , registrar_rotas_telegram
-import os
-from flask import Flask
-from dotenv import load_dotenv
+
 
 
 load_dotenv()
@@ -21,6 +24,10 @@ load_dotenv()
 app = Flask(__name__)
 
 def montar_sistema():
+    
+    with open("google_credentials.json", "r") as arquivo_json:
+        credenciais_dicionario = json.load(arquivo_json)
+
 
     # 1. INSTANTIAMOS OS ADAPTADORES (IMPLEMENTAÇÕES CONCRETAS)
     extrator_pluggy = MeuPluggyAdapter(
@@ -29,7 +36,7 @@ def montar_sistema():
         )
 
     repositorio_planilha = GoogleSheetsAdapter(
-            credenciais_json="google_credentials.json",
+            credenciais_dict=credenciais_dicionario,
             nome_planilha="Finanças Pessoais"
         )
     
@@ -51,17 +58,17 @@ def montar_sistema():
     # 2. INSTANTIAMOS OS CASOS DE USO, ENTREGANDO AS DEPENDÊNCIAS
     uc_sincronizar = SincronizarTransacaoUC(
         extrator=extrator_pluggy, 
-        llm=modelo_categorizador, 
+        categorizador=modelo_categorizador, 
         planilha=repositorio_planilha, 
         mensageiro=mensageiro_telegram
 
     )
     uc_classificacao_manual = ClassificacaoManualUC(
-        repositorio=repositorio_planilha
+        planilha=repositorio_planilha
     )
-    uc_consultoria = ConsultoriaUC(
-        consultor_ia=consultoria_llm,
-        repositorio=repositorio_planilha
+    uc_consultoria = ConsultoriaFinanceiraUC(
+        gerador_insights=consultoria_llm,
+        planilha=repositorio_planilha
     )
     uc_relatorios = RelatoriosUC(
         planilha=repositorio_planilha
@@ -75,7 +82,7 @@ def montar_sistema():
     )
 
     controller_pluggy = WebhookController(
-        caso_de_uso=uc_sincronizar
+        caso_de_uso_sincronizacao=uc_sincronizar
     )
 
     # 4. REGISTRAMOS AS ROTAS NO FLASK, ENTREGANDO OS CONTROLLERS

@@ -1,10 +1,10 @@
-from core.interfaces import IPlanilhaRepositorio, IChamadaLLM
+from core.portas.interfaces import IPlanilhaRepositorio, IGeradorInsights
 
 class ConsultoriaFinanceiraUC:
-    def __init__(self, repositorio: IPlanilhaRepositorio, consultor_ia: IChamadaLLM):
-        self.repositorio = repositorio
-        self.consultor_ia = consultor_ia
-    
+    def __init__(self, planilha: IPlanilhaRepositorio, gerador_insights: IGeradorInsights):
+        self.planilha = planilha
+        self.gerador_insights = gerador_insights
+
     def executar(self, pergunta_usuario: str):
         
         def tool_buscar_transacoes(mes: int) -> str:
@@ -13,7 +13,7 @@ class ConsultoriaFinanceiraUC:
             do usuário referentes a um mês específico. 
             """
             # Usamos o repositório oficial da nossa arquitetura!
-            transacoes = self.repositorio.acessar_dados(mes=mes)
+            transacoes = self.planilha.acessar_dados(mes=mes)
             
             if not transacoes:
                 return f"Nenhuma transação encontrada para o mês {mes}."
@@ -25,6 +25,6 @@ class ConsultoriaFinanceiraUC:
             return texto_dados
 
 
-        resposta_consultoria = self.consultor_ia.gerar_insight(pergunta_usuario, ferramentas=[tool_buscar_transacoes])
+        resposta_consultoria = self.gerador_insights.gerar_insight(pergunta_usuario, ferramentas=[tool_buscar_transacoes])
         
         return resposta_consultoria

@@ -1,44 +1,131 @@
 # adaptadores/saida/pluggy_adapter.py
 
-from pluggy_sdk import PluggyClient
+import pluggy_sdk
+from pluggy_sdk.api.auth_api import AuthApi
+from pluggy_sdk.api.transaction_api import TransactionApi
+from pluggy_sdk.api.auth_api import AuthApi
+from pluggy_sdk.api.account_api import AccountApi
+
+
 # Importamos a Interface e a Entidade de dentro do nosso núcleo!
 from core.portas.interfaces import IExtratorBancario
-from core.dominio.transacao import Transacao, TipoTransacao
+from core.dominio.transacao import Transacao, NaturezaPagamento
 
-# 1. A HERANÇA: Declaramos que este adaptador assina o contrato IExtratorBancario
+
 class MeuPluggyAdapter(IExtratorBancario):
     def __init__(self, client_id: str, client_secret: str):
-        self.sdk_client = PluggyClient(client_id, client_secret)
+        # 1. Configura a URL base oficial da API da Pluggy
+        self._configuration = pluggy_sdk.Configuration(
+            host="https://api.pluggy.ai"
+        )
+        self._client_id = client_id
+        self._client_secret = client_secret
+        self._api_client = None
 
-    # 2. A OBRIGAÇÃO: Implementamos o método exato que a interface exigiu
+    def _get_client(self) -> pluggy_sdk.ApiClient:
+        """Gerencia e injeta a sessão autenticada no cliente HTTP."""
+        if self._api_client is None:
+            # 1. Inicializa o cliente básico HTTP
+            base_client = pluggy_sdk.ApiClient(self._configuration)
+            auth_api = AuthApi(base_client)
+            
+            # 2. Importa o modelo de dados de autenticação do SDK
+            from pluggy_sdk.models.auth_request import AuthRequest
+            
+            payload = AuthRequest(
+                client_id=self._client_id,
+                client_secret=self._client_secret
+            )
+            
+            # 3. Realiza a autenticação
+            auth_response = auth_api.auth_create(auth_request=payload)
+            
+            # 4. Extrai o token de acesso
+            token = getattr(auth_response, 'api_key', getattr(auth_response, 'access_token', None))
+            
+            # 5. Instancia o cliente final
+            self._api_client = pluggy_sdk.ApiClient(self._configuration)
+            
+            # CORREÇÃO DEFINITIVA: Injeta o token diretamente no cabeçalho exigido pela Pluggy!
+            # Sem prefixo "Bearer", apenas a chave pura no "X-API-KEY"
+            self._api_client.default_headers['X-API-KEY'] = token
+            
+        return self._api_client
+
+
     def extrair_transacoes(self, item_id: str) -> list[Transacao]:
+        """Busca as transações do item listando suas contas primeiro."""
+        client = self._get_client()
         
-        # Passo A: Buscar a sujeira (o JSON da internet)
-        # Aqui você usa a lógica real da Pluggy para pegar os dados
-        resposta_bruta = self.sdk_client.get_transactions(item_id)
+        # Passo 1: Buscar as contas vinculadas a este item_id
+        account_api = AccountApi(client)
+        # Ajuste o nome do parâmetro se o seu SDK exigir algo diferente (ex: item_id=item_id)
+        contas_resposta = account_api.accounts_list(item_id=item_id) 
+        contas = getattr(contas_resposta, 'results', [])
+        
+        if not contas:
+            return []  # Retorna lista vazia se o item não tiver contas configuradas
+            
+        # Pegamos o ID da primeira conta encontrada para buscar as transações
+        account_id = contas[0].id 
+        
+        # Passo 2: Buscar as transações utilizando o account_id obrigatório
+        transactions_api = TransactionApi(client)
+        resposta = transactions_api.transactions_list(account_id=account_id)
         
         # Passo B: A Tradução (O filtro de sujeira)
         transacoes_limpas = []
-        for transacao_pluggy in resposta_bruta.get('results', []):
+        
+        # Um pequeno dicionário para traduzir o idioma da Pluggy para o seu Domínio
+        tradutor_metodos = {
+            "PIX": "Pix",
+            "TRANSFER": "Transferência Bancária",
+            "BOLETO": "Boleto",
+            "CREDIT": "Cartão de Crédito",
+            "DEBIT": "Cartão de Débito",
+            "FEE": "Taxa/Tarifa"
+        }
+        
+        for transacao_pluggy in getattr(resposta, 'results', []):
             
-            # Convertemos o JSON da Pluggy na nossa Entidade puríssima
-            tipo = TipoTransacao.RECEITA if transacao_pluggy['amount'] > 0 else TipoTransacao.DESPESA
+            # 1. Transformamos em dicionário
+            try:
+                dados = transacao_pluggy.model_dump(by_alias=True)
+            except AttributeError:
+                dados = transacao_pluggy.dict(by_alias=True)
+
+            # 2. Extraímos os dados básicos
+            valor_bruto = float(dados.get('amount', 0))
+            natureza = NaturezaPagamento.RECEITA if valor_bruto > 0 else NaturezaPagamento.DESPESA
             
+            # 3. Extraímos e traduzimos o Método de Pagamento
+            # A Pluggy manda no campo 'type'. Se não vier nada, usamos "Desconhecido".
+            tipo_pluggy = dados.get('type', 'OUTROS')
+            
+            # Buscamos a tradução. Se a Pluggy inventar um tipo novo amanhã, ele mantém o nome original.
+            metodo_pagamento = tradutor_metodos.get(tipo_pluggy, tipo_pluggy)
+            
+            # 4. Instanciamos a Entidade com TODOS os argumentos obrigatórios
             nova_transacao = Transacao(
-                id_transacao=transacao_pluggy['id'],
-                valor=abs(transacao_pluggy['amount']),
-                data=transacao_pluggy['date'],
-                descricao=transacao_pluggy['description'],
-                tipo=tipo
+                id_transacao=dados.get('id'),
+                valor=abs(valor_bruto),
+                data=dados.get('date'), 
+                descricao=dados.get('description', 'Sem descrição'),
+                natureza=natureza,
+                metodo=metodo_pagamento  # <--- CORREÇÃO APLICADA AQUI
             )
             transacoes_limpas.append(nova_transacao)
             
-        # Passo C: Devolvemos apenas Entidades para o Caso de Uso
         return transacoes_limpas
-
-    # -------------------------------------------------------------
-    # E as outras funções, como gerar_token_de_conexao?
-    # -------------------------------------------------------------
+    
     def gerar_token_de_conexao(self, client_user_id: str) -> str:
-        connect_token = self.sdk_client.create_connect_token(client_user_id)
-        return connect_token.access_token
+        """Gera um Connect Token para inicializar o Widget no Front-end."""
+        client = self._get_client()
+        auth_api = AuthApi(client)
+        
+        # Criação do token utilizando a API de Autenticação do SDK
+        # Você pode passar parâmetros extras do dicionário ConnectTokenOptions aqui
+        response = auth_api.connect_token_create(
+            options={"clientUserId": client_user_id}
+        )
+        return response.access_token

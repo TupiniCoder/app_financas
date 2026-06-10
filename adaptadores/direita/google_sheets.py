@@ -1,11 +1,12 @@
-from core.portas.interfaces import IPlanilhaRepositorio, IAcessarDadosFinanceiros
+from core.portas.interfaces import IPlanilhaRepositorio
+from core.dominio.transacao import Transacao
 import gspread
 
 
 class GoogleSheetsAdapter(IPlanilhaRepositorio):
-    def __init__(self, credenciais_json: str, nome_planilha: str):
+    def __init__(self, credenciais_dict: dict, nome_planilha: str):
         # Autenticar e acessar a planilha
-        self.gc = gspread.service_account(filename=credenciais_json)
+        self.gc = gspread.service_account_from_dict(info=credenciais_dict)
         self.sh = self.gc.open(nome_planilha)
         self.worksheet = self.sh.sheet1
 

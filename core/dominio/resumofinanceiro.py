@@ -1,9 +1,10 @@
-from transacao import Transacao, NaturezaPagamento
+from core.dominio.transacao import Transacao, NaturezaPagamento
 
-class ResumoFinanceiro(self, transacao: list[Transacao] , mes:int , ano:int):
-    self.mes = mes
-    self.ano = ano
-    self.transacao = transacao
+class ResumoFinanceiro:
+    def __init__(self, transacao: list[Transacao] , mes:int , ano:int):
+        self.mes = mes
+        self.ano = ano
+        self.transacao = transacao
 
     def calcular_total_receita(self) -> float:
         """Calcula o total de receitas para o mês e ano atual."""

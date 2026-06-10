@@ -9,7 +9,7 @@ class WebhookController:
         event_type = event_data.get('event')
         item_id = event_data.get('itemId')
 
-        if event_type in ['item/created', 'item/updated']:
+        if event_type in ['item/created', 'item/updated' , 'transaction/created']:
             # Chama o núcleo limpo
             self.caso_de_uso.executar(item_id)
 

@@ -1,11 +1,11 @@
 from flask import request, jsonify
 import threading
 from core.casos_de_uso.classificacao_manual_uc import ClassificacaoManualUC
-from core.casos_de_uso.consultoria_uc import ConsultoriaUC
+from core.casos_de_uso.consultoria_uc import ConsultoriaFinanceiraUC
 
 class TelegramWebhookController:
     # O Controller precisa conhecer o Caso de Uso
-    def __init__(self, classificacao_uc: ClassificacaoManualUC, consultoria_uc: ConsultoriaUC, bot_token: str):
+    def __init__(self, classificacao_uc: ClassificacaoManualUC, consultoria_uc: ConsultoriaFinanceiraUC, bot_token: str):
         self.classificacao_uc = classificacao_uc
         self.consultoria_uc = consultoria_uc
         self.bot_token = bot_token

@@ -1,10 +1,10 @@
-from transacao import Transacao
-from interfaces import IExtratorBancario, IChamadaLLM , IPlanilhaRepositorio, IMensageiro
+from core.dominio.transacao import Transacao
+from core.portas.interfaces import IExtratorBancario, ICategorizadorDespesas , IPlanilhaRepositorio, IMensageiro
 
 class SincronizarTransacaoUC:
-    def __init__(self, extrator: IExtratorBancario, llm: IChamadaLLM, planilha: IPlanilhaRepositorio, mensageiro: IMensageiro):
+    def __init__(self, extrator: IExtratorBancario, categorizador: ICategorizadorDespesas, planilha: IPlanilhaRepositorio, mensageiro: IMensageiro):
         self.extrator = extrator
-        self.llm = llm
+        self.categorizador = categorizador
         self.planilha = planilha
         self.mensageiro = mensageiro
 
@@ -18,7 +18,7 @@ class SincronizarTransacaoUC:
         for transacao in transacoes:
             if transacao.natureza == "DESPESA":
                 #Primeiro tentamos classificar a despesa usando a IA
-                categoria = self.llm.categorizar_despesa(transacao.descricao)
+                categoria = self.categorizador.categorizar_despesa(transacao.descricao)
                 if categoria == "NÃO CLASSIFICADA":
                     #Tenta classificar manualmente, solicitando ao usuário
                     categoria_manual = self.mensageiro.solicitar_classificacao_manual(transacao.id_transacao)
