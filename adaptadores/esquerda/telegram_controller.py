@@ -1,4 +1,5 @@
 from flask import request, jsonify
+import requests
 import threading
 from core.casos_de_uso.classificacao_manual_uc import ClassificacaoManualUC
 from core.casos_de_uso.consultoria_uc import ConsultoriaFinanceiraUC
@@ -17,9 +18,9 @@ class TelegramWebhookController:
         if "message" in update_data and "text" in update_data["message"]:
             mensagem_bruta = update_data["message"]["text"]
             
-            # Aqui o Controller joga a sujeira pro Núcleo resolver
+            
             self.consultoria_uc.executar(mensagem_bruta)
-        
+            
         elif "callback_query" in update_data:
             # Pega o dado invisível que veio do botão (Ex: "cat_alimentacao_xyz123")
             dados_do_botao = update_data["callback_query"]["data"]

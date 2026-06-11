@@ -1,9 +1,10 @@
-from core.portas.interfaces import IPlanilhaRepositorio, IGeradorInsights
+from core.portas.interfaces import IPlanilhaRepositorio, IGeradorInsights, IMensageiro
 
 class ConsultoriaFinanceiraUC:
-    def __init__(self, planilha: IPlanilhaRepositorio, gerador_insights: IGeradorInsights):
+    def __init__(self, planilha: IPlanilhaRepositorio, gerador_insights: IGeradorInsights, mensageiro: IMensageiro):
         self.planilha = planilha
         self.gerador_insights = gerador_insights
+        self.mensageiro = mensageiro
 
     def executar(self, pergunta_usuario: str):
         
@@ -25,6 +26,12 @@ class ConsultoriaFinanceiraUC:
             return texto_dados
 
 
+
         resposta_consultoria = self.gerador_insights.gerar_insight(pergunta_usuario, ferramentas=[tool_buscar_transacoes])
-        
-        return resposta_consultoria
+        print(resposta_consultoria)
+
+        # Envia a mensagem do consultor financeiro para o usuario atraves do adaptador de mensageria
+        if resposta_consultoria:
+            self.mensageiro.enviar_mensagem(resposta_consultoria)
+        else:
+            self.mensageiro.enviar_mensagem("Desculpe, não consegui gerar um insight com base na sua pergunta.")

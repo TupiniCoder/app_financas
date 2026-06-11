@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from factory.factory_relatorio import montar_uc_relatorios
+from factory.factory_relatorio import montar_relatorios
 
 st.set_page_config(page_title="Meu Financeiro", page_icon="💰", layout="wide")
 

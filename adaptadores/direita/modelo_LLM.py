@@ -2,11 +2,28 @@ from core.portas.interfaces import ICategorizadorDespesas, IGeradorInsights
 from agno.models.openrouter import OpenRouter
 from agno.agent import Agent
 from pydantic import BaseModel , Field
-from typing import Literal, Callable
+from typing import Literal, Callable, List
 
 class OutputCategoria(BaseModel):
-    categoria: Literal["NÃO CLASSIFICADA"] | str = Field(..., description="Categoria da despesa classificada com base na descrição fornecida, ou 'NÃO CLASSIFICADA' se não for possível classificar.")
-
+    categoria: Literal[
+            "NÃO CLASSIFICADA", 
+            "Padaria", 
+            "Mercado", 
+            "Uber", 
+            "Restaurante", 
+            "Material de Construção", 
+            "Assinaturas", 
+            "Farmacia", 
+            "Dogs", 
+            "Pagamentos", 
+            "Despesas Fixas", 
+            "Livros", 
+            "Gastos na Praia"
+        ] = Field(
+            ..., 
+            description="A categoria única e exata da despesa com base na descrição fornecida, ou 'NÃO CLASSIFICADA' se não houver correspondência."
+        )
+        
 class CategorizacaoDespesa(ICategorizadorDespesas):
     def __init__(self, api_key: str, id_model: str):
         self.api_key = api_key
@@ -14,7 +31,7 @@ class CategorizacaoDespesa(ICategorizadorDespesas):
         self. id_model = id_model
     
     def categorizar_despesa(self, descricao: str) -> str:
-        """Usa um modelo de linguagem para categorizar a despesa com base na descrição, retornando a categoria ou "NÃO CLASSIFICADA" se não conseguir classificar."""
+        """Usa um modelo de linguagem para categorizar a despesa com base na descrição, retornando a categoria indicada na tool OutputCategoria ou "NÃO CLASSIFICADA" se não conseguir classificar."""
         agent = Agent(
             model=self.model(
                 id= self.id_model,
@@ -25,7 +42,8 @@ class CategorizacaoDespesa(ICategorizadorDespesas):
             output_schema=OutputCategoria
         )
         resposta = agent.run(descricao).content
-        return resposta
+        resposta_categoria = resposta.categoria
+        return resposta_categoria
 
     
 class ConsultoriaLLM(IGeradorInsights):
@@ -48,7 +66,6 @@ class ConsultoriaLLM(IGeradorInsights):
                     "chame a ferramenta 'tool_buscar_transacoes' para obter os dados "
                     "antes de responder. Nunca invente valores."
                 ),
-                show_tool_calls=False # Para não sujar a resposta final com logs técnicos
             )
 
             # 3. EXECUTAMOS O AGENTE

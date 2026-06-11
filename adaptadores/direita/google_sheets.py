@@ -14,10 +14,20 @@ class GoogleSheetsAdapter(IPlanilhaRepositorio):
         
         # Preparar os dados para inserção
         dados_para_inserir = []
+
+        
         for transacao in transacoes:
+            if hasattr(transacao.data, 'strftime'):
+                # Formato brasileiro padrão: Dia/Mês/Ano
+                data_em_texto = transacao.data.strftime("%d/%m/%Y")
+            else:
+                # Se por algum motivo já for string, apenas garante que não vai quebrar
+                data_em_texto = str(transacao.data)
+        
+
             dados_para_inserir.append([
                 transacao.id_transacao,
-                transacao.data,
+                data_em_texto,
                 transacao.descricao,
                 transacao.valor,
                 transacao.categoria,

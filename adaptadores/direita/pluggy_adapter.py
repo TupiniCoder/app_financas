@@ -55,6 +55,7 @@ class MeuPluggyAdapter(IExtratorBancario):
 
     def extrair_transacoes(self, item_id: str) -> list[Transacao]:
         """Busca as transações do item listando suas contas primeiro."""
+        print(f"Extraindo transações para item_id: {item_id} usando Pluggy...")
         client = self._get_client()
         
         # Passo 1: Buscar as contas vinculadas a este item_id
@@ -112,8 +113,9 @@ class MeuPluggyAdapter(IExtratorBancario):
                 data=dados.get('date'), 
                 descricao=dados.get('description', 'Sem descrição'),
                 natureza=natureza,
-                metodo=metodo_pagamento  # <--- CORREÇÃO APLICADA AQUI
+                metodo=metodo_pagamento 
             )
+        
             transacoes_limpas.append(nova_transacao)
             
         return transacoes_limpas

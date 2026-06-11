@@ -1,7 +1,7 @@
 from enum import Enum
 from datetime import date
 
-class NaturezaPagamento(Enum):
+class NaturezaPagamento(str, Enum):
     RECEITA = "RECEITA"
     DESPESA = "DESPESA"
 
@@ -25,18 +25,18 @@ class Transacao:
 
         #COMPORTAMENTOS DA CLASSE "TRANSACAO"
 
-        def classificar_despesa(self, nova_categoria:str):
-            if not nova_categoria:
-                raise ValueError("A categoria não pode ser vazia")
-            self.categoria = nova_categoria.upper()
-        
+    def classificar_despesa(self, nova_categoria:str):
+        if not nova_categoria:
+            raise ValueError("A categoria não pode ser vazia")
+        self.categoria = nova_categoria.upper()
+    
 
-        def precisa_classificacao_manual(self) -> bool:
-            """Verifica se o sistema precisa chamar o usuario"""
-            if self.categoria == "NÃO CLASSIFICADA":
-                return True
-            else: 
-                return False
+    def precisa_classificacao_manual(self) -> bool:
+        """Verifica se o sistema precisa chamar o usuario"""
+        if self.categoria == "NÃO CLASSIFICADA":
+            return True
+        else: 
+            return False
         
-        def __str__(self):
-            return f"{self.data} | {self.descricao} | R$ {self.valor} | {self.categoria} | {self.natureza} | {self.metodo}"
+    def __str__(self):
+        return f"{self.data} | {self.descricao} | R$ {self.valor} | {self.categoria} | {self.natureza} | {self.metodo}"

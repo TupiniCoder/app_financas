@@ -51,7 +51,8 @@ def montar_sistema():
     )
 
     mensageiro_telegram = TelegramSenderAdapter(
-            bot_token=os.getenv("TOKEN_TELEGRAM")
+            bot_token=os.getenv("TOKEN_TELEGRAM"),
+            chat_id=int(os.getenv("TELEGRAM_CHAT_ID"))
     )
 
 
@@ -68,7 +69,8 @@ def montar_sistema():
     )
     uc_consultoria = ConsultoriaFinanceiraUC(
         gerador_insights=consultoria_llm,
-        planilha=repositorio_planilha
+        planilha=repositorio_planilha,
+        mensageiro=mensageiro_telegram
     )
     uc_relatorios = RelatoriosUC(
         planilha=repositorio_planilha
