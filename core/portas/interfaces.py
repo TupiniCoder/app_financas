@@ -12,6 +12,15 @@ class IExtratorBancario(ABC):
     def gerar_token_de_conexao(self, client_user_id: str) -> str:
         pass
 
+    @abstractmethod
+    def forcar_sincronizacao(self, item_id: str) -> None:
+        pass
+    
+    @abstractmethod
+    def listar_item_ids(self) -> list[str]:
+        pass
+
+
 class ICategorizadorDespesas(ABC):
     @abstractmethod
     def categorizar_despesa(self, descricao: str) -> str:
@@ -36,6 +45,11 @@ class IPlanilhaRepositorio(ABC):
     @abstractmethod
     def acessar_dados(self, mes: int) -> list[Transacao]:
         """Deve acessar os dados financeiros do usuário e retornar uma lista de transações"""
+        pass
+
+    @abstractmethod
+    def listar_id_transacoes(self) -> list[str]:
+        """Deve retornar uma lista de IDs de todas as transações armazenadas"""
         pass
 
 class IMensageiro(ABC):

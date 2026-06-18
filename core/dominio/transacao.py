@@ -1,15 +1,17 @@
 from enum import Enum
 from datetime import date
+import locale
 
 class NaturezaPagamento(str, Enum):
     RECEITA = "RECEITA"
     DESPESA = "DESPESA"
 
 class Transacao:
-    def __init__(self, id_transacao: str , valor: float, natureza: NaturezaPagamento, metodo: str, data: date, descricao: str):
+    def __init__(self, id_transacao: str , valor: float, natureza: NaturezaPagamento, metodo: str, data: date, descricao: str , categoria: str = "NÃO CLASSIFICADA"):
 
         if valor <= 0:
             raise ValueError("O valor da transação DEVE ser maior que zero!")
+        
         
         self.id_transacao = id_transacao
         self.valor = valor
@@ -17,10 +19,9 @@ class Transacao:
         self.metodo = metodo
         self.data = data
         self.descricao = descricao
+        self.categoria = categoria
         
         #DEFINIMOS UM VALOR PADRAO PARA O CAMPO "CATEGORIA" COMO SENDO "NÃO CLASSIFICADA"
-
-        self.categoria = "NÃO CLASSIFICADA"
 
 
         #COMPORTAMENTOS DA CLASSE "TRANSACAO"

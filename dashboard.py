@@ -1,8 +1,13 @@
 import streamlit as st
 import pandas as pd
 from factory.factory_relatorio import montar_relatorios
+import locale
+
+
+locale.setlocale(locale.LC_ALL, 'pt_BR.UTF-8')
 
 st.set_page_config(page_title="Meu Financeiro", page_icon="💰", layout="wide")
+
 
 def checar_senha():
     def verificar_senha():
@@ -59,9 +64,9 @@ if st.button("Buscar Dados"):
 
     # 4. EXIBINDO NA TELA (O Streamlit só desenha)
     col1, col2, col3, col4, col5 = st.columns(5)
-    col1.metric("Receita", f"R$ {resultado['total_receita']:.2f}")
-    col2.metric("Despesa", f"R$ {resultado['total_despesa']:.2f}")
-    col3.metric("Saldo", f"R$ {resultado['saldo']:.2f}")
+    col1.metric("Receita", locale.format_string("R$ %.2f", resultado['total_receita'], grouping=True))
+    col2.metric("Despesa", locale.format_string("R$ %.2f", resultado['total_despesa'], grouping=True))
+    col3.metric("Saldo", locale.format_string("R$ %.2f", resultado['saldo'], grouping=True))
     col4.metric("Despesa % Receita", f"{resultado['percentual_despesa']:.2f}%")
     col5.metric("Pior Categoria", f"{resultado['categoria_mais_dispendiosa']}")
 

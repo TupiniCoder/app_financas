@@ -3,12 +3,14 @@ import requests
 import threading
 from core.casos_de_uso.classificacao_manual_uc import ClassificacaoManualUC
 from core.casos_de_uso.consultoria_uc import ConsultoriaFinanceiraUC
+from core.casos_de_uso.solicitar_sincronizacao_uc import SolicitarSincronizacaoUC
 
 class TelegramWebhookController:
     # O Controller precisa conhecer o Caso de Uso
-    def __init__(self, classificacao_uc: ClassificacaoManualUC, consultoria_uc: ConsultoriaFinanceiraUC, bot_token: str):
+    def __init__(self, classificacao_uc: ClassificacaoManualUC, consultoria_uc: ConsultoriaFinanceiraUC, solicitar_sincronizacao_uc: SolicitarSincronizacaoUC, bot_token: str):
         self.classificacao_uc = classificacao_uc
         self.consultoria_uc = consultoria_uc
+        self.solicitar_sincronizacao_uc = solicitar_sincronizacao_uc
         self.bot_token = bot_token
 
     def rotear_mensagem_telegram(self, update_data: dict):
@@ -16,10 +18,13 @@ class TelegramWebhookController:
         
         # O Telegram envia um JSON cheio de metadados. Vamos extrair só o que importa:
         if "message" in update_data and "text" in update_data["message"]:
-            mensagem_bruta = update_data["message"]["text"]
+            mensagem_bruta = update_data["message"]["text"].strip()
+
+            if mensagem_bruta == "/atualizar":
+                self.solicitar_sincronizacao_uc.executar()
             
-            
-            self.consultoria_uc.executar(mensagem_bruta)
+            else:        
+                self.consultoria_uc.executar(mensagem_bruta)
             
         elif "callback_query" in update_data:
             # Pega o dado invisível que veio do botão (Ex: "cat_alimentacao_xyz123")

@@ -12,6 +12,7 @@ class SincronizarTransacaoUC:
     def executar(self, item_id: str) -> None:
         print(f"Iniciando sincronização para item_id: {item_id}")
         transacoes = self.extrator.extrair_transacoes(item_id)
+        lista_ids_transacoes = self.planilha.listar_id_transacoes()
 
         print(f"Transações extraídas: {len(transacoes)}")
         if not transacoes:
@@ -20,7 +21,11 @@ class SincronizarTransacaoUC:
         
         print("Iniciando processo de classificação e sincronização...")
         for transacao in transacoes:
-            print(transacao.natureza)
+
+            if transacao.id_transacao in lista_ids_transacoes:
+                print(f"Transação '{transacao.descricao}' já existe na planilha. Pulando...")
+                continue  # Pula transações já existentes na planilha
+            
             if transacao.natureza == "DESPESA":
                 print(f"Classificando transação '{transacao.descricao}' com valor R$ {transacao.valor}...")
                 #Primeiro tentamos classificar a despesa usando a IA
@@ -32,13 +37,20 @@ class SincronizarTransacaoUC:
                     self.mensageiro.solicitar_classificacao_manual(transacao)
                     print(f"Transação '{transacao.descricao}' aguardando classificação manual.")
                     #Salva na planilha como "NAO CLASSIFICADA" para evitar esperar a resposta do usuario
-                    self.planilha.salvar_transacoes(transacoes)
+                    
                 else:
                     print(f"Transação '{transacao.descricao}' classificada automaticamente como '{categoria}'.")
                     # IA conseguiu classificar com sucesso!
                     transacao.classificar_despesa(categoria)
                     #Salvamos na planilha a transacao devidamente classificada!
-                    self.planilha.salvar_transacoes(transacoes)
+                   
+        self.planilha.salvar_transacoes(transacoes)
+        print("Sincronização e salvamento concluídos com sucesso!")
+    
+    def iniciar_sincronizacao_forcada(self, item_id:str) -> None:
+        print(f"Forçando sincronização para item_id: {item_id}")
+        self.extrator.forcar_sincronizacao(item_id)
+        print("Sincronização forçada iniciada. As transações serão atualizadas em breve.")
 
 
 

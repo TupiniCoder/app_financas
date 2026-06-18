@@ -1,6 +1,7 @@
 from core.portas.interfaces import IPlanilhaRepositorio
 from core.dominio.transacao import Transacao
 import gspread
+from datetime import date
 
 
 class GoogleSheetsAdapter(IPlanilhaRepositorio):
@@ -56,13 +57,13 @@ class GoogleSheetsAdapter(IPlanilhaRepositorio):
         # Filtrar as transações pelo mês
         transacoes_filtradas = []
         for linha in dados:
-            # Assumindo que a data venha como string "YYYY-MM-DD", você extrai o mês
-            mes_da_linha = int(linha['data'].split('-')[1])
+           
+            mes_da_linha = int(linha['data'].split('/')[1])
 
             if mes_da_linha == mes:
                 transacao = Transacao(
                     id_transacao=linha['id_transacao'],
-                    data=linha['data'],
+                    data=date.strptime(linha['data'], "%d/%m/%Y"),
                     descricao=linha['descricao'],
                     valor=float(linha['valor']),
                     natureza=linha['natureza'],
@@ -72,4 +73,9 @@ class GoogleSheetsAdapter(IPlanilhaRepositorio):
                 transacoes_filtradas.append(transacao)
 
         return transacoes_filtradas
+    
+    def listar_id_transacoes(self) -> list[str]:
+        
+        dados = self.worksheet.get_all_records()
+        return [linha['id_transacao'] for linha in dados]
 

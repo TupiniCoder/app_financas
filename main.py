@@ -8,6 +8,7 @@ from core.portas.interfaces import IExtratorBancario, IPlanilhaRepositorio, IMen
 from core.casos_de_uso.classificacao_manual_uc import ClassificacaoManualUC
 from core.casos_de_uso.consultoria_uc import ConsultoriaFinanceiraUC
 from core.casos_de_uso.exibir_relatorio_uc import RelatoriosUC
+from core.casos_de_uso.solicitar_sincronizacao_uc import SolicitarSincronizacaoUC
 from core.casos_de_uso.sincronizar_transacao_uc import SincronizarTransacaoUC
 from adaptadores.direita.google_sheets import GoogleSheetsAdapter
 from adaptadores.direita.modelo_LLM import CategorizacaoDespesa, ConsultoriaLLM
@@ -64,6 +65,10 @@ def montar_sistema():
         mensageiro=mensageiro_telegram
 
     )
+    uc_solicitar_sincronizacao = SolicitarSincronizacaoUC(
+        extrator=extrator_pluggy,
+        mensageiro=mensageiro_telegram,
+    )
     uc_classificacao_manual = ClassificacaoManualUC(
         planilha=repositorio_planilha
     )
@@ -80,6 +85,7 @@ def montar_sistema():
     controller_telegram = TelegramWebhookController(
         classificacao_uc=uc_classificacao_manual,
         consultoria_uc=uc_consultoria,
+        solicitar_sincronizacao_uc=uc_solicitar_sincronizacao,
         bot_token=os.getenv("TOKEN_TELEGRAM")
     )
 

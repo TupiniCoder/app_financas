@@ -1,5 +1,6 @@
 from core.dominio.transacao import Transacao, NaturezaPagamento
 
+
 class ResumoFinanceiro:
     def __init__(self, transacao: list[Transacao] , mes:int , ano:int):
         self.mes = mes
@@ -8,19 +9,21 @@ class ResumoFinanceiro:
 
     def calcular_total_receita(self) -> float:
         """Calcula o total de receitas para o mês e ano atual."""
+        
         total = 0.0
 
         for t in self.transacao:
-            if t.tipo == NaturezaPagamento.RECEITA and t.data.month == self.mes and t.data.year == self.ano:
+            if t.natureza == "RECEITA" and t.data.month == self.mes and t.data.year == self.ano:
                 total += t.valor
         return total
     
     def calcular_despesa_mensal(self) -> float:
         """Calcula o total de despesas para o mês e ano atual."""
+    
         total = 0.0
 
         for t in self.transacao:
-            if t.tipo == NaturezaPagamento.DESPESA and t.data.month == self.mes and t.data.year == self.ano:
+            if t.natureza == "DESPESA" and t.data.month == self.mes and t.data.year == self.ano:
                 total += t.valor
         return total
 
@@ -54,6 +57,19 @@ class ResumoFinanceiro:
             return "SEM GASTOS"
         
         return max(despesa_por_categoria , key=despesa_por_categoria.get)
+    
+    def gastos_por_categoria(self) -> dict:
+        """Retorna um dicionário onde as chaves são as categorias de despesas e os valores são os totais gastos em cada categoria para o mês e ano atual."""
+        despesa_por_categoria = {}
+
+        for t in self.transacao:
+            if t.natureza == NaturezaPagamento.DESPESA and t.data.month == self.mes and t.data.year == self.ano:
+                despesa_por_categoria[t.categoria] = despesa_por_categoria.get(t.categoria , 0) + t.valor
+
+        if not despesa_por_categoria:
+            return {"SEM GASTOS": 0.0}
+        
+        return despesa_por_categoria
 
     def despesa_por_dia(self) -> dict:
         """Retorna um dicionário onde as chaves são os dias do mês e os valores são as despesas totais para cada dia."""
